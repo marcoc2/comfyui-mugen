@@ -111,8 +111,11 @@ class LoadMugenCharacterHD:
                 "groups": ("STRING", {"default": "", "tooltip": "comma-separated sprite groups to output this pass; empty = all"}),
             },
             "optional": {
+                "interpolate_actions": ("STRING", {"default": "", "tooltip": "RIFE-interpolate these action IDs (comma-separated) before emitting. "
+                                                   "Only these actions get in-between frames (kept small to not bloat the SFF). "
+                                                   "Idempotent + accumulates across runs. Blank = no RIFE."}),
                 "def_path_override": ("STRING", {"default": "", "tooltip": "full path to a .def outside the root (overrides the dropdown)"}),
-                "work_dir": ("STRING", {"default": "", "tooltip": "accumulation folder; defaults to <sff_dir>/_hd_work"}),
+                "work_dir": ("STRING", {"default": "", "tooltip": "accumulation folder; defaults to ComfyUI output/mugen_hd_work/<char>"}),
             },
         }
 
@@ -122,7 +125,7 @@ class LoadMugenCharacterHD:
     FUNCTION = "load"
     CATEGORY = "Mugen HD"
 
-    def load(self, character, groups, def_path_override="", work_dir=""):
+    def load(self, character, groups, interpolate_actions="", def_path_override="", work_dir=""):
         def_path = def_path_override.strip() or _scan_defs(MUGEN_CHARS_ROOT).get(character)
         if not def_path or not os.path.exists(def_path):
             raise ValueError(f"Could not resolve a .def for {character!r}. "
@@ -141,6 +144,22 @@ class LoadMugenCharacterHD:
         if not os.path.exists(os.path.join(work_dir, "manifest.json")):
             mc.export_sprites(sff_path, air_path, work_dir,
                               def_path=def_path or None)
+
+        # Optional temporal pass: RIFE-interpolate the chosen actions BEFORE emitting,
+        # so the new in-between sprites flow through the spatial upscale too. Only the
+        # listed actions get doubled; idempotent and accumulates across runs. The
+        # character then uses the accumulated temporal AIR (work_dir/_current.air).
+        if interpolate_actions.strip():
+            import shutil
+            import rife_temporal as rt
+            ids = [int(x) for x in interpolate_actions.split(",") if x.strip()]
+            cur = os.path.join(work_dir, "_current.air")
+            if not os.path.exists(cur) and air_path:
+                shutil.copy(air_path, cur)
+            tmp = os.path.join(work_dir, "_current_new.air")
+            rt.interpolate_actions(sff_path, cur, work_dir, tmp, ids)
+            os.replace(tmp, cur)
+            air_path = cur
 
         manifest = json.load(open(os.path.join(work_dir, "manifest.json"), encoding="utf-8"))
 
