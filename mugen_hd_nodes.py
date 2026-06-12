@@ -100,6 +100,50 @@ def _output_root():
         return os.path.join(_PROJ, "output")
 
 
+def _action_summary(air_path):
+    """Human-readable list of the AIR's actions: id, name (from the comment),
+    frame count, and an approximate count of smooth-able transitions (so you know
+    which actions are worth RIFE-interpolating, without memorising indices)."""
+    import re
+    hdr = re.compile(r"\[\s*Begin\s+Action\s+(\d+)\s*\]", re.IGNORECASE)
+    fr = re.compile(r"^(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)\s*,\s*(-?\d+)")
+    results, cur, last_comment = [], None, ""
+
+    def flush():
+        if not cur:
+            return
+        aid, name, frames = cur
+        smooth = sum(1 for i in range(len(frames) - 1)
+                     if frames[i][0] != -1 and frames[i + 1][0] != -1 and frames[i][1] >= 2)
+        results.append((aid, name, len(frames), smooth))
+
+    # MUGEN text files are typically Windows-1252 (Latin-1); decode accents cleanly.
+    for raw in open(air_path, encoding="cp1252", errors="replace"):
+        ci = raw.find(";")
+        comment = raw[ci + 1:].strip() if ci != -1 else ""
+        code = (raw[:ci] if ci != -1 else raw).strip()
+        m = hdr.match(code)
+        if m:
+            flush()
+            cur = [int(m.group(1)), comment or last_comment, []]
+            last_comment = ""
+            continue
+        if not code:
+            if comment and comment[:1] not in "-=":
+                last_comment = comment
+            continue
+        if cur is not None:
+            fm = fr.match(code)
+            if fm:
+                cur[2].append((int(fm.group(1)), int(fm.group(5))))
+    flush()
+
+    out = [f"{len(results)} actions  (id : name | frames | ~smooth-able pairs)"]
+    for aid, name, n, smooth in sorted(results):
+        out.append(f"  {aid}{(' : ' + name) if name else ''} | {n}f | ~{smooth}")
+    return "\n".join(out)
+
+
 class LoadMugenCharacterHD:
     @classmethod
     def INPUT_TYPES(cls):
@@ -254,3 +298,34 @@ class SaveMugenCharacterHD:
                   + (f"; AIR -> {air_out}" if air_out else ""))
         print("[MugenHD] " + status)
         return (status,)
+
+
+class ListMugenActions:
+    """Lightweight helper: lists a character's animations (id, name, frames,
+    smooth-able pairs) so you can choose which to RIFE-interpolate without
+    knowing action indices by heart. Wire the output to a text-preview node."""
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        choices = sorted(_scan_defs(MUGEN_CHARS_ROOT).keys()) or [
+            f"<no .def under {MUGEN_CHARS_ROOT}>"]
+        return {
+            "required": {"character": (choices,)},
+            "optional": {"def_path_override": ("STRING", {"default": ""})},
+        }
+
+    RETURN_TYPES = ("STRING",)
+    RETURN_NAMES = ("actions",)
+    FUNCTION = "list_actions"
+    CATEGORY = "Mugen HD"
+
+    def list_actions(self, character, def_path_override=""):
+        def_path = def_path_override.strip() or _scan_defs(MUGEN_CHARS_ROOT).get(character)
+        if not def_path or not os.path.exists(def_path):
+            return (f"Could not resolve .def for {character!r}",)
+        _, air = _resolve_def(def_path)
+        if not air or not os.path.exists(air):
+            return (f"{def_path}: no resolvable anim= (AIR)",)
+        summary = _action_summary(air)
+        print("[MugenHD] actions:\n" + summary)
+        return (summary,)
