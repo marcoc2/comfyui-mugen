@@ -1,6 +1,6 @@
 from .mugen_hd_nodes import LoadMugenCharacterHD, SaveMugenCharacterHD, ListMugenActions
 from .mugen_interactive_nodes import (
-    MugenActionBrowser, MugenCommitAction, MugenBuildCharSFF,
+    MugenActionBrowser, MugenCommitAction, MugenBuildCharSFF, MugenProgress,
 )
 
 NODE_CLASS_MAPPINGS = {
@@ -10,6 +10,7 @@ NODE_CLASS_MAPPINGS = {
     "MugenActionBrowser": MugenActionBrowser,
     "MugenCommitAction": MugenCommitAction,
     "MugenBuildCharSFF": MugenBuildCharSFF,
+    "MugenProgress": MugenProgress,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
@@ -19,6 +20,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "MugenActionBrowser": "MUGEN Action Browser",
     "MugenCommitAction": "MUGEN Commit Action (fast)",
     "MugenBuildCharSFF": "MUGEN Build Char SFF",
+    "MugenProgress": "MUGEN Progress (treemap)",
 }
 
 # Keep Gemini's original (retired) nodes available only if they still import.

@@ -251,6 +251,35 @@ def _render_action_preview(character, action_index, work_dir, def_override=""):
     }
 
 
+def _progress_data(character, work_dir, def_override=""):
+    """Per-sprite done/pending status (a sprite is 'done' once its work-folder PNG
+    is bigger than the original = it has been upscaled and committed)."""
+    def_path = def_override.strip() or _scan_defs(MUGEN_CHARS_ROOT).get(character)
+    if not def_path or not os.path.exists(def_path):
+        raise ValueError(f"Could not resolve .def for {character!r}")
+    sff, air, work_dir, name, manifest = _ensure_work(def_path, work_dir)
+    interp = set(manifest.get("interpolated_actions", []))
+    sprites, done = [], 0
+    for r in manifest["sprites"]:
+        if not r.get("png"):
+            continue
+        ow, oh = int(r.get("w") or 1), int(r.get("h") or 1)
+        cw = ow
+        try:
+            with Image.open(os.path.join(work_dir, r["png"])) as im:
+                cw = im.size[0]
+        except Exception:
+            pass
+        is_done = cw > ow * 1.5
+        if is_done:
+            done += 1
+        sprites.append({"g": int(r["group"]), "i": int(r["image"]),
+                        "area": ow * oh, "done": bool(is_done),
+                        "rife": int(r["group"]) >= 10000})
+    return {"name": name, "total": len(sprites), "done": done,
+            "interpolated_actions": sorted(interp), "sprites": sprites}
+
+
 try:
     import asyncio
     from aiohttp import web
@@ -269,7 +298,19 @@ try:
         except Exception as e:
             return web.json_response({"error": str(e)}, status=500)
 
-    print("[MugenHD] live preview route registered: /mugen_hd/action_preview")
+    @PromptServer.instance.routes.get("/mugen_hd/progress")
+    async def _route_progress(request):
+        q = request.query
+        try:
+            loop = asyncio.get_event_loop()
+            data = await loop.run_in_executor(
+                None, _progress_data, q.get("character", ""),
+                q.get("work_dir", ""), q.get("def_override", ""))
+            return web.json_response(data)
+        except Exception as e:
+            return web.json_response({"error": str(e)}, status=500)
+
+    print("[MugenHD] routes registered: /mugen_hd/action_preview, /mugen_hd/progress")
 except Exception as _e:  # not running inside ComfyUI (e.g. standalone tests)
     pass
 
@@ -375,3 +416,29 @@ class MugenBuildCharSFF:
             msg = f"Built playable char ({scale}x) -> {char_out}"
         print("[MugenHD] " + msg)
         return (msg,)
+
+
+# --------------------------------------------------------------------------- #
+# Node: Progress — WinDirStat-style treemap of what's done vs pending (JS-driven)
+# --------------------------------------------------------------------------- #
+class MugenProgress:
+    @classmethod
+    def INPUT_TYPES(cls):
+        choices = sorted(_scan_defs(MUGEN_CHARS_ROOT).keys()) or [
+            f"<no .def under {MUGEN_CHARS_ROOT}>"]
+        return {
+            "required": {"character": (choices,)},
+            "optional": {"work_dir": ("STRING", {"default": ""}),
+                         "def_path_override": ("STRING", {"default": ""})},
+        }
+
+    RETURN_TYPES = ("STRING",)
+    RETURN_NAMES = ("summary",)
+    FUNCTION = "summary"
+    CATEGORY = "Mugen HD"
+
+    def summary(self, character, work_dir="", def_path_override=""):
+        d = _progress_data(character, work_dir, def_path_override)
+        s = f"{d['done']}/{d['total']} sprites done; interpolated actions: {d['interpolated_actions']}"
+        print("[MugenHD] " + s)
+        return (s,)
