@@ -224,3 +224,57 @@ class MugenActionBrowser:
 
         ui = {"images": [preview], "animated": (True,)} if preview else {}
         return {"ui": ui, "result": (ch, imgs, masks, info)}
+
+
+# --------------------------------------------------------------------------- #
+# Backend route for the live JS preview widget (navigate without running the graph)
+# --------------------------------------------------------------------------- #
+def _render_action_preview(character, action_index, work_dir, def_override=""):
+    """Render the original action at `action_index` to a webp; return metadata."""
+    def_path = def_override.strip() or _scan_defs(MUGEN_CHARS_ROOT).get(character)
+    if not def_path or not os.path.exists(def_path):
+        raise ValueError(f"Could not resolve .def for {character!r}")
+    sff, air, work_dir, name, manifest = _ensure_work(def_path, work_dir)
+    cur_air = os.path.join(work_dir, "_current.air")
+    air_path = cur_air if os.path.exists(cur_air) else air
+    actions = mc.parse_air(air_path)
+    ids = sorted(actions.keys())
+    if not ids:
+        raise ValueError("no actions")
+    idx = max(0, min(int(action_index), len(ids) - 1))
+    aid = ids[idx]
+    done = set(manifest.get("interpolated_actions", []))
+    frames = actions[aid]
+    bykey = _action_bykey(work_dir, manifest, frames)
+    pil, durs = _render_action(bykey, frames)
+    ref = _preview_webp(pil, durs)
+    nm = getattr(frames, "name", "")
+    return {
+        "url": (f"/view?filename={ref['filename']}&subfolder={ref['subfolder']}&type={ref['type']}"
+                if ref else ""),
+        "action_id": aid, "index": idx, "n_actions": len(ids),
+        "n_frames": len(frames), "name": nm, "rife_done": aid in done,
+    }
+
+
+try:
+    import asyncio
+    from aiohttp import web
+    from server import PromptServer
+
+    @PromptServer.instance.routes.get("/mugen_hd/action_preview")
+    async def _route_action_preview(request):
+        q = request.query
+        try:
+            loop = asyncio.get_event_loop()
+            data = await loop.run_in_executor(
+                None, _render_action_preview,
+                q.get("character", ""), q.get("action_index", "0"),
+                q.get("work_dir", ""), q.get("def_override", ""))
+            return web.json_response(data)
+        except Exception as e:
+            return web.json_response({"error": str(e)}, status=500)
+
+    print("[MugenHD] live preview route registered: /mugen_hd/action_preview")
+except Exception as _e:  # not running inside ComfyUI (e.g. standalone tests)
+    pass

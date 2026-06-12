@@ -31,4 +31,7 @@ try:
 except Exception as e:
     print(f"[MugenHD] old mugen_nodes not loaded (ok): {e}")
 
-__all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS"]
+# Frontend JS (live action-preview widget for MugenActionBrowser).
+WEB_DIRECTORY = "./web"
+
+__all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS", "WEB_DIRECTORY"]
