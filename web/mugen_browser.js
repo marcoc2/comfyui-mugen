@@ -65,16 +65,32 @@ app.registerExtension({
             wrap.appendChild(info);
             node.addDOMWidget("mugen_preview", "preview", wrap, {});
 
+            const refresh = () => fetchPreview(node, img, info);
             const step = (delta) => {
                 const w = getWidget(node, "action_index");
                 if (w) w.value = Math.max(0, (Number(w.value) || 0) + delta);
-                fetchPreview(node, img, info);
+                refresh();
             };
             node.addWidget("button", "◄ prev", null, () => step(-1));
             node.addWidget("button", "next ►", null, () => step(1));
-            node.addWidget("button", "↻ preview", null, () =>
-                fetchPreview(node, img, info)
-            );
+
+            // Auto-load the preview when the character or the index changes,
+            // so navigating (or just picking a char) updates it with no extra click.
+            for (const name of ["character", "action_index", "smooth_rife"]) {
+                const w = getWidget(node, name);
+                if (!w) continue;
+                const prev = w.callback;
+                w.callback = function () {
+                    const r = prev?.apply(this, arguments);
+                    refresh();
+                    return r;
+                };
+            }
+            // VHS-like: load the first action shortly after the node appears.
+            setTimeout(() => {
+                const c = getWidget(node, "character")?.value;
+                if (c && !String(c).startsWith("<no ")) refresh();
+            }, 200);
 
             return ret;
         };
