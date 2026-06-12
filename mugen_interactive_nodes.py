@@ -163,7 +163,6 @@ class MugenActionBrowser:
     RETURN_TYPES = ("MUGEN_CHARACTER", "IMAGE", "MASK", "STRING")
     RETURN_NAMES = ("character", "images", "masks", "info")
     OUTPUT_IS_LIST = (False, True, True, False)
-    OUTPUT_NODE = True
     FUNCTION = "browse"
     CATEGORY = "Mugen HD"
 
@@ -198,11 +197,8 @@ class MugenActionBrowser:
         frames = actions[action_id]
         bykey = _action_bykey(work_dir, manifest, frames)
 
-        # Preview (original action, animated, inside the node).
-        pil, durs = _render_action(bykey, frames)
-        preview = _preview_webp(pil, durs)
-
-        # Emit this action's unique sprites (for upscaling).
+        # Emit this action's unique sprites (for upscaling). The live preview is
+        # handled by the JS widget via the /mugen_hd/action_preview route.
         imgs, masks, selected = [], [], []
         for k, e in bykey.items():
             rgb, mask = _rgba_to_image_mask(e["rgba"])
@@ -221,9 +217,7 @@ class MugenActionBrowser:
                 + f"  [{idx + 1}/{len(ids)}]  {len(frames)} frames, "
                 f"{len(selected)} sprites" + ("  +RIFE" if smooth_rife else ""))
         print("[MugenHD] " + info)
-
-        ui = {"images": [preview], "animated": (True,)} if preview else {}
-        return {"ui": ui, "result": (ch, imgs, masks, info)}
+        return (ch, imgs, masks, info)
 
 
 # --------------------------------------------------------------------------- #
