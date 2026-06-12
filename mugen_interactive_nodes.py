@@ -272,3 +272,106 @@ try:
     print("[MugenHD] live preview route registered: /mugen_hd/action_preview")
 except Exception as _e:  # not running inside ComfyUI (e.g. standalone tests)
     pass
+
+
+# --------------------------------------------------------------------------- #
+# Node: Commit Action (fast) — write processed sprites into the work folder only
+# --------------------------------------------------------------------------- #
+class MugenCommitAction:
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "character": ("MUGEN_CHARACTER",),
+                "images": ("IMAGE",),
+                "masks": ("MASK",),
+            },
+        }
+
+    RETURN_TYPES = ("MUGEN_CHARACTER", "STRING")
+    RETURN_NAMES = ("character", "status")
+    INPUT_IS_LIST = True
+    OUTPUT_NODE = True
+    FUNCTION = "commit"
+    CATEGORY = "Mugen HD"
+
+    def commit(self, character, images, masks):
+        ch = character[0]
+        work_dir = ch["work_dir"]
+        selected = ch["selected"]
+        if len(images) != len(selected):
+            return (ch, f"Error: {len(images)} images for {len(selected)} sprites (mismatch)")
+        # Overwrite the action's sprites in the work folder (the accumulation state).
+        # Fast: no SFF rebuild — iterate/re-run freely until you like a result.
+        for rec, rgb, mask in zip(selected, images, masks):
+            _image_mask_to_rgba(rgb, mask).save(os.path.join(work_dir, rec["png"]))
+        status = (f"Committed {len(selected)} sprites of action {ch.get('action_id')} "
+                  f"to work folder (run Build Char SFF to pack/test)")
+        print("[MugenHD] " + status)
+        return (ch, status)
+
+
+# --------------------------------------------------------------------------- #
+# Node: Build Char SFF (heavy, run on demand) — pack the work folder into a char
+# --------------------------------------------------------------------------- #
+class MugenBuildCharSFF:
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "character": ("MUGEN_CHARACTER",),
+                "target_scale": ("INT", {"default": 4, "min": 1, "max": 8}),
+            },
+            "optional": {
+                "assemble_playable": ("BOOLEAN", {"default": True,
+                                                  "tooltip": "also copy the original char folder and patch the .cns (xscale/N) -> ready for Ikemen"}),
+                "out_dir": ("STRING", {"default": "", "tooltip": "blank = ComfyUI output/mugen_hd/<char>"}),
+            },
+        }
+
+    RETURN_TYPES = ("STRING",)
+    RETURN_NAMES = ("status",)
+    INPUT_IS_LIST = True
+    OUTPUT_NODE = True
+    FUNCTION = "build"
+    CATEGORY = "Mugen HD"
+
+    def build(self, character, target_scale, assemble_playable=None, out_dir=None):
+        ch = character[0]
+        scale = target_scale[0]
+        assemble = assemble_playable[0] if assemble_playable else True
+        work_dir = ch["work_dir"]
+        name = ch.get("name", "char")
+        out = (out_dir[0].strip() if out_dir and out_dir[0] else "") or \
+            os.path.join(_output_root(), "mugen_hd", name)
+        out = os.path.abspath(out)
+        os.makedirs(out, exist_ok=True)
+
+        sff_out = os.path.join(out, "_built.sff")
+        air_out = os.path.join(out, "_built.air")
+        mc.import_sprites_v2(work_dir, "", sff_out, ch.get("air_path"), air_out, scale=scale)
+
+        msg = f"Built SFF v2 ({scale}x) -> {sff_out}"
+        if assemble:
+            import make_hd_char as mk
+            orig = os.path.dirname(ch["def_path"])
+            char_out = os.path.join(out, name + "_HD")
+            if os.path.exists(char_out):
+                import shutil
+                shutil.rmtree(char_out, ignore_errors=True)
+            # reuse the assembly: copy orig, swap sprite/anim, patch cns scales /N
+            import shutil
+            shutil.copytree(orig, char_out)
+            defs = [f for f in os.listdir(char_out) if f.lower().endswith(".def")]
+            refs = mk.def_referenced_files(os.path.join(char_out, defs[0]))
+            shutil.copy(sff_out, os.path.join(char_out, refs["sprite"]))
+            shutil.copy(air_out, os.path.join(char_out, refs["anim"]))
+            for f in os.listdir(char_out):
+                if f.lower().endswith(".cns") and f.lower() != "common1.cns":
+                    p = os.path.join(char_out, f)
+                    new, n, _ = mk.patch_cns_text(open(p, errors="ignore").read(), scale, f)
+                    if n:
+                        open(p, "w", errors="ignore").write(new)
+            msg = f"Built playable char ({scale}x) -> {char_out}"
+        print("[MugenHD] " + msg)
+        return (msg,)
