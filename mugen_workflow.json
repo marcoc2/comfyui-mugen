@@ -1,0 +1,544 @@
+{
+  "id": "b209656a-f369-4caf-875d-d668ab7f5f8f",
+  "revision": 0,
+  "last_node_id": 16,
+  "last_link_id": 22,
+  "nodes": [
+    {
+      "id": 7,
+      "type": "ImageUpscaleWithModel",
+      "pos": [
+        7093.1154626782745,
+        435.6348690792173
+      ],
+      "size": [
+        370.526953125,
+        46
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "upscale_model",
+          "type": "UPSCALE_MODEL",
+          "link": 5
+        },
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 11
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            8,
+            15
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.24.0",
+        "Node name for S&R": "ImageUpscaleWithModel"
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 6,
+      "type": "UpscaleModelLoader",
+      "pos": [
+        6716.256220993002,
+        399.6379869449594
+      ],
+      "size": [
+        330.490234375,
+        58
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "UPSCALE_MODEL",
+          "type": "UPSCALE_MODEL",
+          "links": [
+            5
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.24.0",
+        "Node name for S&R": "UpscaleModelLoader"
+      },
+      "widgets_values": [
+        "esrgan_lrprodigy_bs8_perc_lum_dists_best.pth"
+      ]
+    },
+    {
+      "id": 8,
+      "type": "PreviewImage",
+      "pos": [
+        8098.8101947127825,
+        151.68132865520727
+      ],
+      "size": [
+        382.3491669412191,
+        374.73972432741675
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 8
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.24.0",
+        "Node name for S&R": "PreviewImage"
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 12,
+      "type": "ImageListToImageBatch",
+      "pos": [
+        7419.375566544039,
+        603.3451198541298
+      ],
+      "size": [
+        210.77109375,
+        26
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 15
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            16,
+            17
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfyui-impact-pack",
+        "ver": "8.28.2",
+        "Node name for S&R": "ImageListToImageBatch"
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 11,
+      "type": "VHS_VideoCombine",
+      "pos": [
+        8422.7850454382,
+        553.2711372174465
+      ],
+      "size": [
+        398.31689683241893,
+        737.7678497789047
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 16
+        },
+        {
+          "name": "audio",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": null
+        },
+        {
+          "name": "meta_batch",
+          "shape": 7,
+          "type": "VHS_BatchManager",
+          "link": null
+        },
+        {
+          "name": "vae",
+          "shape": 7,
+          "type": "VAE",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "Filenames",
+          "type": "VHS_FILENAMES",
+          "links": null
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfyui-videohelpersuite",
+        "ver": "1.7.9",
+        "Node name for S&R": "VHS_VideoCombine"
+      },
+      "widgets_values": {
+        "frame_rate": 8,
+        "loop_count": 0,
+        "filename_prefix": "AnimateDiff",
+        "format": "image/gif",
+        "pingpong": false,
+        "save_output": false,
+        "videopreview": {
+          "hidden": false,
+          "paused": false,
+          "params": {
+            "filename": "AnimateDiff_00002.gif",
+            "subfolder": "",
+            "type": "temp",
+            "format": "image/gif",
+            "frame_rate": 8,
+            "workflow": "AnimateDiff_00002.png",
+            "fullpath": "F:\\AppsCrucial\\ComfyUI_phoenix3\\ComfyUI\\temp\\AnimateDiff_00002.gif"
+          }
+        }
+      }
+    },
+    {
+      "id": 13,
+      "type": "MugenCommitAction",
+      "pos": [
+        7588.161575090657,
+        736.8852875818945
+      ],
+      "size": [
+        232.605078125,
+        66
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "character",
+          "type": "MUGEN_CHARACTER",
+          "link": 19
+        },
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 17
+        },
+        {
+          "name": "masks",
+          "type": "MASK",
+          "link": 18
+        }
+      ],
+      "outputs": [
+        {
+          "name": "character",
+          "type": "MUGEN_CHARACTER",
+          "links": [
+            20
+          ]
+        },
+        {
+          "name": "status",
+          "type": "STRING",
+          "links": [
+            22
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "MugenCommitAction"
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 16,
+      "type": "PrimitiveStringMultiline",
+      "pos": [
+        8025.906345539101,
+        985.605381195151
+      ],
+      "size": [
+        400,
+        200
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "value",
+          "type": "STRING",
+          "widget": {
+            "name": "value"
+          },
+          "link": 22
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.24.0",
+        "Node name for S&R": "PrimitiveStringMultiline"
+      },
+      "widgets_values": [
+        ""
+      ]
+    },
+    {
+      "id": 14,
+      "type": "MugenBuildCharSFF",
+      "pos": [
+        7919.039311592266,
+        772.8296812270546
+      ],
+      "size": [
+        271.53125,
+        106
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 4,
+      "inputs": [
+        {
+          "name": "character",
+          "type": "MUGEN_CHARACTER",
+          "link": 20
+        }
+      ],
+      "outputs": [
+        {
+          "name": "status",
+          "type": "STRING",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "MugenBuildCharSFF"
+      },
+      "widgets_values": [
+        4,
+        false,
+        ""
+      ]
+    },
+    {
+      "id": 9,
+      "type": "MugenActionBrowser",
+      "pos": [
+        6656.6162907121425,
+        688.9295436028569
+      ],
+      "size": [
+        371.5940641105972,
+        574.5444333553328
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "character",
+          "type": "MUGEN_CHARACTER",
+          "links": [
+            19
+          ]
+        },
+        {
+          "name": "images",
+          "shape": 6,
+          "type": "IMAGE",
+          "links": [
+            11
+          ]
+        },
+        {
+          "name": "masks",
+          "shape": 6,
+          "type": "MASK",
+          "links": [
+            18
+          ]
+        },
+        {
+          "name": "info",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "MugenActionBrowser"
+      },
+      "widgets_values": [
+        "Terry_XIII/Terry_XIII/Terry_XIII.def",
+        0,
+        false,
+        "",
+        "",
+        "",
+        null,
+        null
+      ]
+    },
+    {
+      "id": 15,
+      "type": "MugenProgress",
+      "pos": [
+        7080.881246079622,
+        932.0741006619346
+      ],
+      "size": [
+        699.3863192698676,
+        551.8012882377834
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "summary",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "MugenProgress"
+      },
+      "widgets_values": [
+        "Terry_XIII/Terry_XIII/Terry_XIII.def",
+        "",
+        "",
+        "",
+        null
+      ]
+    }
+  ],
+  "links": [
+    [
+      5,
+      6,
+      0,
+      7,
+      0,
+      "UPSCALE_MODEL"
+    ],
+    [
+      8,
+      7,
+      0,
+      8,
+      0,
+      "IMAGE"
+    ],
+    [
+      11,
+      9,
+      1,
+      7,
+      1,
+      "IMAGE"
+    ],
+    [
+      15,
+      7,
+      0,
+      12,
+      0,
+      "IMAGE"
+    ],
+    [
+      16,
+      12,
+      0,
+      11,
+      0,
+      "IMAGE"
+    ],
+    [
+      17,
+      12,
+      0,
+      13,
+      1,
+      "IMAGE"
+    ],
+    [
+      18,
+      9,
+      2,
+      13,
+      2,
+      "MASK"
+    ],
+    [
+      19,
+      9,
+      0,
+      13,
+      0,
+      "MUGEN_CHARACTER"
+    ],
+    [
+      20,
+      13,
+      0,
+      14,
+      0,
+      "MUGEN_CHARACTER"
+    ],
+    [
+      22,
+      13,
+      1,
+      16,
+      0,
+      "STRING"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.7247295000000031,
+      "offset": [
+        -6658.618115831527,
+        -421.7915261648063
+      ]
+    },
+    "frontendVersion": "1.44.19",
+    "VHS_latentpreview": false,
+    "VHS_latentpreviewrate": 0,
+    "VHS_MetadataImage": true,
+    "VHS_KeepIntermediate": true
+  },
+  "version": 0.4
+}
